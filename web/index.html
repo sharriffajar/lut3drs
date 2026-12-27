@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>lut3drs Studio</title>
+  <style>
+    :root {
+      --bg: #070709;
+      --surface: #0f1015;
+      --surface-2: #161820;
+      --border: #232633;
+      --text: #eef0f6;
+      --muted: #8b90a0;
+      --accent: #38bdf8;
+      --accent-dim: #1d4f6a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background: var(--bg);
+      color: var(--text);
+      font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      display: flex;
+      flex-direction: column;
+    }
+    header {
+      padding: 16px 24px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      background: #0a0b0f;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 12px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: 0.04em;
+      font-weight: 600;
+    }
+    .badge {
+      font-size: 11px;
+      color: var(--accent);
+      background: #0c2230;
+      border: 1px solid var(--accent-dim);
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .status {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 300px 1fr;
+      gap: 0;
+    }
+    @media (max-width: 860px) {
+      main { grid-template-columns: 1fr; }
+    }
+    aside {
+      border-right: 1px solid var(--border);
+      background: var(--surface);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 18px;
+    }
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      display: flex;
+      justify-content: space-between;
+    }
+    select, button, input[type="file"]::file-selector-button {
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    select:focus, button:focus { outline: 1px solid var(--accent); }
+    button.primary {
+      background: #0e3a52;
+      border-color: var(--accent-dim);
+      color: #dff4ff;
+      font-weight: 500;
+    }
+    button:hover { border-color: var(--accent); }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+    }
+    .viewport {
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      background: radial-gradient(circle at top, #0e1119 0%, var(--bg) 65%);
+    }
+    canvas {
+      max-width: 100%;
+      max-height: 70vh;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: #050507;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+    }
+    .metrics {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .row {
+      display: flex;
+      gap: 8px;
+    }
+    .row > * { flex: 1; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>lut3drs</h1>
+      <span class="badge">WASM 3D LUT Studio</span>
+    </div>
+    <div class="status" id="status">Loading lut3drs_web.wasm...</div>
+  </header>
+
+  <main>
+    <aside>
+      <div class="control-group">
+        <label>Preset LUT</label>
+        <select id="preset">
+          <option value="0">Identity</option>
+          <option value="1">Warm Film</option>
+          <option value="2">Cool Cinema</option>
+          <option value="3" selected>Teal &amp; Orange</option>
+          <option value="4">B&amp;W High Contrast</option>
+          <option value="5">Vintage Fade</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label>Interpolation</label>
+        <select id="interp">
+          <option value="0">Nearest</option>
+          <option value="1">Trilinear</option>
+          <option value="2" selected>Tetrahedral</option>
+        </select>
+      </div>
+
+      <div class="control-group">
+        <label><span>Intensity</span><span id="intensity-val">100%</span></label>
+        <input id="intensity" type="range" min="0" max="1" step="0.01" value="1" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Split Compare</span><span id="split-val">50%</span></label>
+        <input id="split" type="range" min="0" max="1" step="0.01" value="0.5" />
+      </div>
+
+      <div class="control-group">
+        <label>Load .cube File</label>
+        <input id="cube-file" type="file" accept=".cube,.txt" />
+      </div>
+
+      <div class="control-group">
+        <label>Load Image</label>
+        <input id="img-file" type="file" accept="image/*" />
+      </div>
+
+      <div class="row">
+        <button id="reset-img">Sample Scene</button>
+        <button id="export-cube" class="primary">Export .cube</button>
+      </div>
+    </aside>
+
+    <section class="viewport">
+      <canvas id="canvas" width="768" height="480"></canvas>
+      <div class="metrics" id="metrics">Ready</div>
+    </section>
+  </main>
+
+  <script>
+    let wasm = null;
+    let srcImageData = null;
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+    const statusEl = document.getElementById("status");
+    const metricsEl = document.getElementById("metrics");
+
+    function drawSampleScene(w, h) {
+      canvas.width = w;
+      canvas.height = h;
+      const g = ctx.createLinearGradient(0, 0, w, h);
+      g.addColorStop(0.0, "#101b33");
+      g.addColorStop(0.42, "#2f5f7a");
+      g.addColorStop(0.7, "#d98952");
+      g.addColorStop(1.0, "#f7d49c");
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sun disk & soft glow
+      const sun = ctx.createRadialGradient(w * 0.72, h * 0.32, 10, w * 0.72, h * 0.32, 180);
+      sun.addColorStop(0, "rgba(255, 244, 214, 0.95)");
+      sun.addColorStop(0.4, "rgba(255, 175, 102, 0.45)");
+      sun.addColorStop(1, "rgba(255, 140, 80, 0)");
+      ctx.fillStyle = sun;
+      ctx.fillRect(0, 0, w, h);
+
+      // Color checker strip at bottom
+      const swatches = ["#0e0e12", "#474a56", "#8c92a4", "#e6e9f2", "#c84b4b", "#d9913b", "#e3d34d", "#55b06b", "#3aa3c7", "#5968c9"];
+      const sw = w / swatches.length;
+      swatches.forEach((col, i) => {
+        ctx.fillStyle = col;
+        ctx.fillRect(i * sw, h - 54, sw + 1, 54);
+      });
+
+      // Horizon silhouette
+      ctx.fillStyle = "#0b0d14";
+      ctx.beginPath();
+      ctx.moveTo(0, h - 54);
+      ctx.lineTo(w * 0.22, h * 0.62);
+      ctx.lineTo(w * 0.46, h * 0.78);
+      ctx.lineTo(w * 0.68, h * 0.56);
+      ctx.lineTo(w, h * 0.74);
+      ctx.lineTo(w, h - 54);
+      ctx.closePath();
+      ctx.fill();
+
+      srcImageData = ctx.getImageData(0, 0, w, h);
+    }
+
+    function render() {
+      if (!wasm || !srcImageData) return;
+      const w = srcImageData.width;
+      const h = srcImageData.height;
+      const splitX = Math.floor(w * parseFloat(document.getElementById("split").value));
+      const interp = parseInt(document.getElementById("interp").value, 10);
+      const intensity = parseFloat(document.getElementById("intensity").value);
+
+      const graded = new Uint8ClampedArray(srcImageData.data);
+      const len = graded.length;
+      const ptr = wasm.alloc(len);
+      const mem = new Uint8Array(wasm.memory.buffer, ptr, len);
+      mem.set(graded);
+
+      const t0 = performance.now();
+      wasm.apply_rgba8(ptr, len, interp, intensity);
+      const dt = performance.now() - t0;
+
+      const outMem = new Uint8Array(wasm.memory.buffer, ptr, len);
+      graded.set(outMem);
+      wasm.dealloc(ptr, len);
+
+      // Composite split comparison (left: original, right: graded)
+      const orig = srcImageData.data;
+      for (let y = 0; y < h; y++) {
+        const row = y * w * 4;
+        for (let x = 0; x < splitX; x++) {
+          const idx = row + x * 4;
+          graded[idx] = orig[idx];
+          graded[idx + 1] = orig[idx + 1];
+          graded[idx + 2] = orig[idx + 2];
+        }
+      }
+
+      ctx.putImageData(new ImageData(graded, w, h), 0, 0);
+      ctx.fillStyle = "rgba(255,255,255,0.6)";
+      ctx.fillRect(splitX, 0, 1, h);
+
+      const mp = (w * h) / 1e6;
+      const mps = mp / Math.max(dt / 1000, 1e-6);
+      metricsEl.textContent = `${w}x${h} | LUT ${wasm.get_lut_size()}^3 | ${dt.toFixed(2)} ms (${mps.toFixed(1)} MP/s)`;
+    }
+
+    async function init() {
+      drawSampleScene(768, 480);
+      const resp = await fetch("lut3drs_web.wasm");
+      const bytes = await resp.arrayBuffer();
+      const { instance } = await WebAssembly.instantiate(bytes, {});
+      wasm = instance.exports;
+      statusEl.textContent = `WASM ready (${(bytes.byteLength / 1024).toFixed(1)} KiB)`;
+      render();
+    }
+
+    document.getElementById("preset").addEventListener("change", (e) => {
+      if (!wasm) return;
+      wasm.load_preset(parseInt(e.target.value, 10), 17);
+      render();
+    });
+
+    document.getElementById("interp").addEventListener("change", render);
+
+    document.getElementById("intensity").addEventListener("input", (e) => {
+      document.getElementById("intensity-val").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+      render();
+    });
+
+    document.getElementById("split").addEventListener("input", (e) => {
+      document.getElementById("split-val").textContent = `${Math.round(parseFloat(e.target.value) * 100)}%`;
+      render();
+    });
+
+    document.getElementById("cube-file").addEventListener("change", async (e) => {
+      if (!wasm || !e.target.files.length) return;
+      const buf = new Uint8Array(await e.target.files[0].arrayBuffer());
+      const ptr = wasm.alloc(buf.length);
+      new Uint8Array(wasm.memory.buffer, ptr, buf.length).set(buf);
+      const rc = wasm.load_cube(ptr, buf.length);
+      wasm.dealloc(ptr, buf.length);
+      statusEl.textContent = rc === 0 ? `Loaded ${e.target.files[0].name}` : `Invalid .cube (err ${rc})`;
+      render();
+    });
+
+    document.getElementById("img-file").addEventListener("change", (e) => {
+      if (!e.target.files.length) return;
+      const url = URL.createObjectURL(e.target.files[0]);
+      const img = new Image();
+      img.onload = () => {
+        const maxW = 1024;
+        const scale = Math.min(1, maxW / img.width);
+        canvas.width = Math.max(1, Math.round(img.width * scale));
+        canvas.height = Math.max(1, Math.round(img.height * scale));
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        srcImageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(url);
+        render();
+      };
+      img.src = url;
+    });
+
+    document.getElementById("reset-img").addEventListener("click", () => {
+      drawSampleScene(768, 480);
+      render();
+    });
+
+    document.getElementById("export-cube").addEventListener("click", () => {
+      if (!wasm) return;
+      const len = wasm.export_cube_prepare();
+      const ptr = wasm.export_cube_ptr();
+      const bytes = new Uint8Array(wasm.memory.buffer, ptr, len).slice();
+      const blob = new Blob([bytes], { type: "text/plain" });
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "lut3drs_export.cube";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    });
+
+    init().catch((err) => {
+      statusEl.textContent = `Load error: ${err.message}`;
+    });
+  </script>
+</body>
+</html>

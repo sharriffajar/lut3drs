@@ -1,0 +1,10 @@
+[package]
+name = "lut3drs-diff-test"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "FFmpeg 6.1.1 parity verifier and throughput benchmark for lut3drs"
+
+[dependencies]
+lut3drs = { path = "../lut3drs" }

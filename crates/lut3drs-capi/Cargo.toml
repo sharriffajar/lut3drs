@@ -1,0 +1,14 @@
+[package]
+name = "lut3drs-capi"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "C ABI shared library for lut3drs with SONAME liblut3drs.so.0"
+
+[lib]
+name = "lut3drs"
+crate-type = ["cdylib"]
+
+[dependencies]
+lut3drs-core = { path = "../lut3drs-core" }

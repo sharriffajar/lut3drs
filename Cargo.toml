@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lut3drs-core",
+    "crates/lut3drs",
+    "crates/lut3drs-capi",
+    "crates/lut3drs-diff-test",
+    "crates/lut3drs-web",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "MIT OR Apache-2.0"
+rust-version = "1.87"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 1

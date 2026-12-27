@@ -1,0 +1,13 @@
+[package]
+name = "lut3drs-web"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Minimal wasm32-unknown-unknown module for the lut3drs live color-grading studio"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+lut3drs-core = { path = "../lut3drs-core" }

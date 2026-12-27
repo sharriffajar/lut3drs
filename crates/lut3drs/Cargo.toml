@@ -1,0 +1,10 @@
+[package]
+name = "lut3drs"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Safe, ergonomic Rust API for 3D LUT parsing, generation, and color grading"
+
+[dependencies]
+lut3drs-core = { path = "../lut3drs-core" }

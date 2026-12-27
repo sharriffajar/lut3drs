@@ -1,0 +1,9 @@
+[package]
+name = "lut3drs-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+description = "Core zero-dependency 3D LUT parsers, writers, and interpolation engine"
+
+[dependencies]
